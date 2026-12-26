@@ -1,15 +1,18 @@
 :root {
-  --bg: #f4f6fb;
+  /* Facebook-inspired palette */
+  --bg: #f0f2f5;
   --surface: #ffffff;
-  --surface-muted: #eef1f8;
-  --text: #17203a;
-  --muted: #5b6a8c;
-  --border: #d9e0ef;
-  --accent: #3b6fe0;
-  --accent-dark: #2c57b8;
-  --good: #1e8e4f;
-  --warn: #b45309;
-  --danger: #c0392b;
+  --surface-muted: #e7f3ff;
+  --text: #050505;
+  --muted: #65676b;
+  --border: #ced0d4;
+  --accent: #1877f2;
+  --accent-dark: #166fe5;
+  --accent-soft: #e7f3ff;
+  --good: #36a420;
+  --warn: #b26a00;
+  --danger: #f02849;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.12), 0 4px 16px rgba(0, 0, 0, 0.06);
   --radius: 14px;
 }
 
@@ -550,4 +553,206 @@ input[type="date"] {
   background: var(--surface-muted);
   padding: 1px 6px;
   border-radius: 6px;
+}
+
+/* ---------- Facebook-inspired colour pass ---------- */
+
+.header {
+  background: linear-gradient(135deg, #1877f2 0%, #0d5fd1 55%, #42b883 130%);
+  color: #fff;
+  border-radius: var(--radius);
+  padding: 22px 20px;
+  box-shadow: var(--shadow);
+}
+
+.header .subtitle {
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.card,
+.stat-card {
+  border-color: transparent;
+  box-shadow: var(--shadow);
+}
+
+.stat-card {
+  border-top: 4px solid var(--accent);
+}
+
+.stat-card:nth-child(2) {
+  border-top-color: #42b883;
+}
+
+.stat-card:nth-child(3) {
+  border-top-color: #f7b928;
+}
+
+.stat-card:nth-child(4) {
+  border-top-color: #8a3ffc;
+}
+
+.stat-value {
+  color: var(--accent-dark);
+}
+
+.stat-card:nth-child(2) .stat-value {
+  color: #2e7d32;
+}
+
+.stat-card:nth-child(3) .stat-value {
+  color: #b26a00;
+}
+
+.stat-card:nth-child(4) .stat-value {
+  color: #6d28c9;
+}
+
+button {
+  background: #e4e6eb;
+  border-color: transparent;
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+button:hover:not(:disabled) {
+  background: #d8dadf;
+  border-color: transparent;
+}
+
+.primary-button {
+  background: var(--accent);
+}
+
+.primary-button:hover:not(:disabled) {
+  background: var(--accent-dark);
+}
+
+.danger-button {
+  background: #fde8ec;
+}
+
+.danger-button:hover:not(:disabled) {
+  background: #fbd3dc;
+}
+
+.link-button {
+  background: none;
+}
+
+.link-button:hover:not(:disabled) {
+  background: var(--accent-soft);
+}
+
+.today-badge {
+  background: var(--accent);
+  color: #fff;
+}
+
+.week-day {
+  background: #f0f2f5;
+}
+
+.week-day:hover:not(:disabled) {
+  background: var(--accent-soft);
+}
+
+.week-day.selected {
+  background: var(--accent);
+  outline: none;
+  color: #fff;
+}
+
+.week-day.selected .week-day-letter,
+.week-day.selected .week-day-number {
+  color: #fff;
+}
+
+.week-day.selected .mini-bar {
+  background: rgba(255, 255, 255, 0.4);
+}
+
+.week-day.selected .mini-bar-fill {
+  background: #fff;
+}
+
+.mini-bar-fill,
+.progress-fill {
+  background: linear-gradient(90deg, #1877f2, #42b883);
+}
+
+input {
+  background: #f0f2f5;
+  border-color: transparent;
+  border-radius: 999px;
+  padding: 10px 14px;
+}
+
+input:focus {
+  background: #fff;
+  outline: 2px solid var(--accent);
+  border-color: transparent;
+}
+
+.day-summary {
+  background: linear-gradient(120deg, #e7f3ff, #e6f7ee);
+}
+
+.status-pill {
+  border-color: transparent;
+}
+
+.status-pill.tone-good {
+  background: #e6f7ee;
+}
+
+.status-pill.tone-info {
+  background: var(--accent-soft);
+}
+
+.status-pill.tone-warn {
+  background: #fff4d6;
+}
+
+.subject-card {
+  border-color: transparent;
+  border-left: 5px solid var(--accent);
+  background: #fbfcfe;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.subject-card:nth-child(4n + 2) {
+  border-left-color: #42b883;
+}
+
+.subject-card:nth-child(4n + 3) {
+  border-left-color: #f7b928;
+}
+
+.subject-card:nth-child(4n + 4) {
+  border-left-color: #e1306c;
+}
+
+.all-day-row {
+  background: #f0f2f5;
+  border-radius: var(--radius);
+}
+
+.all-day-row:hover:not(:disabled) {
+  background: var(--accent-soft);
+}
+
+.all-day-row.selected {
+  background: var(--accent-soft);
+  outline: 2px solid var(--accent);
+}
+
+.empty-state {
+  border-color: #b6d4fb;
+  background: #f5faff;
+}
+
+.error-banner {
+  background: #fde8ec;
+  border-color: transparent;
+  color: #8f1029;
 }
