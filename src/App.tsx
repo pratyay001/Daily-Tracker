@@ -51,26 +51,43 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    reload()
-      .catch((e: unknown) =>
-        setError(e instanceof Error ? e.message : "Could not load entries"),
-      )
-      .finally(() => setLoading(false));
-  }, [reload]);
+    let cancelled = false;
+    api
+      .listEntries()
+      .then((list) => {
+        if (!cancelled) setEntries(list);
+      })
+      .catch((e: unknown) => {
+        if (!cancelled)
+          setError(e instanceof Error ? e.message : "Could not load entries");
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Selecting a date also points the add-entry form at that date.
-  const selectDate = useCallback((date: string, jump = false) => {
-    setSelectedDate(date);
-    setFormDate((prev) => (editingId === null ? date : prev));
-    if (jump) {
-      // Instant jump AFTER the new day renders. No smooth scroll: on iOS a
-      // tap during a scroll animation gets swallowed as "stop scrolling",
-      // which made date selection need two taps.
-      requestAnimationFrame(() => {
-        studyLogRef.current?.scrollIntoView({ behavior: "auto", block: "start" });
-      });
-    }
-  }, [editingId]);
+  const selectDate = useCallback(
+    (date: string, jump = false) => {
+      setSelectedDate(date);
+      setFormDate((prev) => (editingId === null ? date : prev));
+      if (jump) {
+        // Instant jump AFTER the new day renders. No smooth scroll: on iOS a
+        // tap during a scroll animation gets swallowed as "stop scrolling",
+        // which made date selection need two taps.
+        requestAnimationFrame(() => {
+          studyLogRef.current?.scrollIntoView({
+            behavior: "auto",
+            block: "start",
+          });
+        });
+      }
+    },
+    [editingId],
+  );
 
   const dayEntries = useMemo(
     () =>
@@ -90,7 +107,10 @@ export default function App() {
     if (dayDone >= dayTarget) return { label: "Target met", tone: "good" };
     if (selectedDate > today) return { label: "Planned", tone: "info" };
     if (selectedDate === today) return { label: "In progress", tone: "info" };
-    return { label: `Short by ${fmtMinutes(dayTarget - dayDone)}`, tone: "warn" };
+    return {
+      label: `Short by ${fmtMinutes(dayTarget - dayDone)}`,
+      tone: "warn",
+    };
   }, [dayEntries.length, dayDone, dayTarget, selectedDate, today]);
 
   const weekDays = useMemo(() => {
@@ -211,10 +231,34 @@ export default function App() {
 
   async function loadSampleData() {
     const samples: EntryInput[] = [
-      { date: addDays(today, -2), subject: "React-Redux", targetMinutes: 60, doneMinutes: 60, note: "Sample data" },
-      { date: addDays(today, -1), subject: "TypeScript", targetMinutes: 60, doneMinutes: 45, note: "Sample data" },
-      { date: addDays(today, -1), subject: "SQL", targetMinutes: 60, doneMinutes: 60, note: "Sample data" },
-      { date: today, subject: "System design", targetMinutes: 120, doneMinutes: 30, note: "Sample data" },
+      {
+        date: addDays(today, -2),
+        subject: "React-Redux",
+        targetMinutes: 60,
+        doneMinutes: 60,
+        note: "Sample data",
+      },
+      {
+        date: addDays(today, -1),
+        subject: "TypeScript",
+        targetMinutes: 60,
+        doneMinutes: 45,
+        note: "Sample data",
+      },
+      {
+        date: addDays(today, -1),
+        subject: "SQL",
+        targetMinutes: 60,
+        doneMinutes: 60,
+        note: "Sample data",
+      },
+      {
+        date: today,
+        subject: "System design",
+        targetMinutes: 120,
+        doneMinutes: 30,
+        note: "Sample data",
+      },
     ];
     await run(async () => {
       for (const sample of samples) {
@@ -235,7 +279,11 @@ export default function App() {
       {error && (
         <div className="error-banner" role="alert">
           {error}
-          <button type="button" className="link-button" onClick={() => setError(null)}>
+          <button
+            type="button"
+            className="link-button"
+            onClick={() => setError(null)}
+          >
             Dismiss
           </button>
         </div>
@@ -274,7 +322,9 @@ export default function App() {
           </button>
           <div className="day-heading">
             <h2>{fmtDayLong(selectedDate)}</h2>
-            {selectedDate === today && <span className="today-badge">Today</span>}
+            {selectedDate === today && (
+              <span className="today-badge">Today</span>
+            )}
           </div>
           <button
             type="button"
@@ -289,7 +339,9 @@ export default function App() {
         <div className="week-strip" role="list" aria-label="Week">
           {weekDays.map((date) => {
             const total = totalsByDate.get(date);
-            const width = total ? Math.min(100, pct(total.done, total.target)) : 0;
+            const width = total
+              ? Math.min(100, pct(total.done, total.target))
+              : 0;
             return (
               <button
                 key={date}
@@ -305,7 +357,10 @@ export default function App() {
                 <span className="week-day-letter">{weekdayLetter(date)}</span>
                 <span className="week-day-number">{dayOfMonth(date)}</span>
                 <span className="mini-bar">
-                  <span className="mini-bar-fill" style={{ width: `${width}%` }} />
+                  <span
+                    className="mini-bar-fill"
+                    style={{ width: `${width}%` }}
+                  />
                 </span>
               </button>
             );
@@ -323,7 +378,11 @@ export default function App() {
             }}
           />
           {selectedDate !== today && (
-            <button type="button" className="link-button" onClick={() => selectDate(today)}>
+            <button
+              type="button"
+              className="link-button"
+              onClick={() => selectDate(today)}
+            >
               Back to today
             </button>
           )}
@@ -334,7 +393,9 @@ export default function App() {
         ) : dayEntries.length === 0 ? (
           <div className="empty-state">
             <p>No study entries for this day yet.</p>
-            <p className="muted">Add one below — the form is already set to this date.</p>
+            <p className="muted">
+              Add one below — the form is already set to this date.
+            </p>
             {entries.length === 0 && (
               <button
                 type="button"
@@ -365,8 +426,8 @@ export default function App() {
               </div>
               <p className="muted day-summary-detail">
                 {dayPct}% · {fmtMinutes(dayLeft)} left · {dayEntries.length}{" "}
-                {dayEntries.length === 1 ? "subject" : "subjects"} (subject targets
-                add together)
+                {dayEntries.length === 1 ? "subject" : "subjects"} (subject
+                targets add together)
               </p>
             </div>
 
@@ -426,7 +487,8 @@ export default function App() {
                           onClick={() =>
                             run(async () => {
                               await api.deleteEntry(entry.id);
-                              if (editingId === entry.id) resetForm(selectedDate);
+                              if (editingId === entry.id)
+                                resetForm(selectedDate);
                             })
                           }
                         >
@@ -522,7 +584,9 @@ export default function App() {
       <section className="card" aria-label="All days">
         <h2>All days</h2>
         {allDays.length === 0 ? (
-          <p className="muted">Nothing logged yet. Your days will appear here.</p>
+          <p className="muted">
+            Nothing logged yet. Your days will appear here.
+          </p>
         ) : (
           <ul className="all-days-list">
             {allDays.map((day) => (
@@ -534,7 +598,9 @@ export default function App() {
                   onClick={() => selectDate(day.date, true)}
                 >
                   <span className="all-day-main">
-                    <span className="all-day-date">{fmtDayShort(day.date)}</span>
+                    <span className="all-day-date">
+                      {fmtDayShort(day.date)}
+                    </span>
                     <span className="all-day-subjects">
                       {day.subjects.join(", ")}
                     </span>
@@ -551,7 +617,8 @@ export default function App() {
       </section>
 
       <footer className="footer muted">
-        Data is stored locally in <code>data/entries.json</code> on this machine.
+        Data is stored locally in <code>data/entries.json</code> on this
+        machine.
       </footer>
     </div>
   );

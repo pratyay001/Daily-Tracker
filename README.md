@@ -99,13 +99,13 @@ JSON-file persistence. No native database dependencies.
 
 Base URL in production mode: `http://localhost:3001`
 
-| Method | Endpoint                  | Description                                  |
-| ------ | ------------------------- | -------------------------------------------- |
-| GET    | `/api/entries`            | List all entries                             |
-| POST   | `/api/entries`            | Create an entry                              |
-| PUT    | `/api/entries/:id`        | Update an entry (partial updates allowed)    |
+| Method | Endpoint                  | Description                                      |
+| ------ | ------------------------- | ------------------------------------------------ |
+| GET    | `/api/entries`            | List all entries                                 |
+| POST   | `/api/entries`            | Create an entry                                  |
+| PUT    | `/api/entries/:id`        | Update an entry (partial updates allowed)        |
 | POST   | `/api/entries/:id/adjust` | Adjust `doneMinutes` by `{ "deltaMinutes": 15 }` |
-| DELETE | `/api/entries/:id`        | Delete an entry                              |
+| DELETE | `/api/entries/:id`        | Delete an entry                                  |
 
 An entry looks like:
 
@@ -136,3 +136,19 @@ curl -X POST http://localhost:3001/api/entries \
 - The server listens on port 3001 by default; override with `PORT=4000 npm start`.
 - This is a local, single-user app: there is no login, so don't expose it to
   the public internet as-is.
+
+## Code style
+
+Prettier formats the code and ESLint lints it (flat config in
+`eslint.config.js`, Prettier settings in `.prettierrc.json`):
+
+```bash
+npm run format        # format all files with Prettier
+npm run format:check  # check formatting without writing
+npm run lint          # lint with ESLint
+npm run lint:fix      # auto-fix lint issues where possible
+```
+
+VS Code users: the recommended Prettier and ESLint extensions are listed in
+`.vscode/extensions.json`, and format-on-save is enabled in
+`.vscode/settings.json`.
