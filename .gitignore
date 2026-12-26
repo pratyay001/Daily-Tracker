@@ -1,0 +1,5 @@
+node_modules/
+dist/
+data/entries.json
+.env
+*.local
