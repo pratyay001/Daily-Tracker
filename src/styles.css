@@ -756,3 +756,21 @@ input:focus {
   border-color: transparent;
   color: #8f1029;
 }
+
+.sample-banner {
+  background: #fff4d6;
+  border: 1px solid #f7b928;
+  color: #6b4e00;
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-weight: 600;
+}
+
+.footer p {
+  margin: 0 0 10px;
+}

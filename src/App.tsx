@@ -269,6 +269,40 @@ export default function App() {
     });
   }
 
+  const sampleEntries = entries.filter((e) => e.note === "Sample data");
+
+  async function removeSampleData() {
+    if (
+      !window.confirm(
+        `Remove ${sampleEntries.length} sample ${sampleEntries.length === 1 ? "entry" : "entries"}? Your own entries will be kept.`,
+      )
+    )
+      return;
+    await run(async () => {
+      for (const entry of sampleEntries) {
+        await api.deleteEntry(entry.id);
+      }
+      setSelectedDate(today);
+      resetForm(today);
+    });
+  }
+
+  async function resetAllData() {
+    if (
+      !window.confirm(
+        "Delete ALL entries and go back to the original empty tracker? This cannot be undone.",
+      )
+    )
+      return;
+    await run(async () => {
+      for (const entry of entries) {
+        await api.deleteEntry(entry.id);
+      }
+      setSelectedDate(today);
+      resetForm(today);
+    });
+  }
+
   return (
     <div className="page">
       <header className="header">
@@ -285,6 +319,23 @@ export default function App() {
             onClick={() => setError(null)}
           >
             Dismiss
+          </button>
+        </div>
+      )}
+
+      {sampleEntries.length > 0 && (
+        <div className="sample-banner" role="status">
+          <span>
+            You’re viewing sample data ({sampleEntries.length}{" "}
+            {sampleEntries.length === 1 ? "entry" : "entries"}).
+          </span>
+          <button
+            type="button"
+            className="primary-button"
+            disabled={busy}
+            onClick={removeSampleData}
+          >
+            Remove sample data
           </button>
         </div>
       )}
@@ -617,8 +668,20 @@ export default function App() {
       </section>
 
       <footer className="footer muted">
-        Data is stored locally in <code>data/entries.json</code> on this
-        machine.
+        <p>
+          Data is stored locally in <code>data/entries.json</code> on this
+          machine.
+        </p>
+        {entries.length > 0 && (
+          <button
+            type="button"
+            className="danger-button"
+            disabled={busy}
+            onClick={resetAllData}
+          >
+            Reset tracker (delete all entries)
+          </button>
+        )}
       </footer>
     </div>
   );
