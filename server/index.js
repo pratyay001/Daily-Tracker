@@ -1,11 +1,22 @@
 // Daily Tracker API server.
-// Plain Express + a JSON file for storage — no database to install.
+// Storage: MongoDB Atlas when MONGODB_URI is set (shared/synced data),
+// otherwise a local JSON file (data/entries.json) — no database to install.
 // In production (`npm start`) it also serves the built frontend from ../dist.
 
 import express from "express";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { MongoClient } from "mongodb";
+
+// Load .env if present (Node 20.12+). Real environment variables win.
+try {
+  process.loadEnvFile(
+    path.join(path.dirname(fileURLToPath(import.meta.url)), "..", ".env"),
+  );
+} catch {
+  // No .env file — fine, JSON-file mode or platform env vars.
+}
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.join(__dirname, "..");
@@ -20,7 +31,22 @@ app.use(express.json());
 
 // ---------- storage helpers ----------
 
-function readEntries() {
+const mongoUri = process.env.MONGODB_URI;
+let entriesCollection = null;
+let countersCollection = null;
+
+async function initStorage() {
+  if (!mongoUri) return "json";
+  const client = new MongoClient(mongoUri);
+  await client.connect();
+  const db = client.db(process.env.MONGODB_DB || "daily_tracker");
+  entriesCollection = db.collection("entries");
+  countersCollection = db.collection("counters");
+  await entriesCollection.createIndex({ id: 1 }, { unique: true });
+  return "mongodb";
+}
+
+function readJsonEntries() {
   try {
     const raw = fs.readFileSync(dataFile, "utf8");
     const parsed = JSON.parse(raw);
@@ -30,7 +56,7 @@ function readEntries() {
   }
 }
 
-function writeEntries(entries) {
+function writeJsonEntries(entries) {
   fs.mkdirSync(dataDir, { recursive: true });
   // Write to a temp file then rename, so a crash mid-write can't corrupt data.
   const tmp = `${dataFile}.tmp`;
@@ -38,8 +64,72 @@ function writeEntries(entries) {
   fs.renameSync(tmp, dataFile);
 }
 
-function nextId(entries) {
-  return entries.reduce((max, e) => Math.max(max, e.id || 0), 0) + 1;
+async function listEntries() {
+  if (!entriesCollection) return readJsonEntries();
+  const docs = await entriesCollection.find({}).sort({ id: 1 }).toArray();
+  return docs.map((doc) => {
+    const entry = { ...doc };
+    delete entry._id;
+    return entry;
+  });
+}
+
+async function nextId() {
+  if (!countersCollection) {
+    return (
+      readJsonEntries().reduce((max, e) => Math.max(max, e.id || 0), 0) + 1
+    );
+  }
+  const counter = await countersCollection.findOneAndUpdate(
+    { _id: "entryId" },
+    { $inc: { seq: 1 } },
+    { upsert: true, returnDocument: "after" },
+  );
+  return counter.seq;
+}
+
+async function createEntry(value) {
+  const entry = { id: await nextId(), ...value };
+  if (entriesCollection) {
+    await entriesCollection.insertOne({ ...entry });
+  } else {
+    const entries = readJsonEntries();
+    entries.push(entry);
+    writeJsonEntries(entries);
+  }
+  return entry;
+}
+
+async function updateEntry(id, patch) {
+  if (entriesCollection) {
+    const updated = await entriesCollection.findOneAndUpdate(
+      { id },
+      { $set: patch },
+      { returnDocument: "after" },
+    );
+    if (!updated) return null;
+    const entry = { ...updated };
+    delete entry._id;
+    return entry;
+  }
+  const entries = readJsonEntries();
+  const index = entries.findIndex((e) => e.id === id);
+  if (index === -1) return null;
+  entries[index] = { ...entries[index], ...patch, id };
+  writeJsonEntries(entries);
+  return entries[index];
+}
+
+async function deleteEntry(id) {
+  if (entriesCollection) {
+    const result = await entriesCollection.deleteOne({ id });
+    return result.deletedCount > 0;
+  }
+  const entries = readJsonEntries();
+  const remaining = entries.filter((e) => e.id !== id);
+  if (remaining.length === entries.length) return false;
+  writeJsonEntries(remaining);
+  return true;
 }
 
 // ---------- validation ----------
@@ -90,66 +180,55 @@ function validateEntry(body, { partial = false } = {}) {
 
 // ---------- API ----------
 
-app.get("/api/entries", (_req, res) => {
-  res.json({ entries: readEntries() });
+app.get("/api/entries", async (_req, res) => {
+  res.json({ entries: await listEntries() });
 });
 
-app.post("/api/entries", (req, res) => {
+app.post("/api/entries", async (req, res) => {
   const { errors, value } = validateEntry(req.body ?? {});
   if (errors.length > 0) {
     return res.status(400).json({ error: errors.join("; ") });
   }
-  const entries = readEntries();
-  const entry = { id: nextId(entries), ...value };
-  entries.push(entry);
-  writeEntries(entries);
+  const entry = await createEntry(value);
   res.status(201).json({ entry });
 });
 
-app.put("/api/entries/:id", (req, res) => {
+app.put("/api/entries/:id", async (req, res) => {
   const id = Number(req.params.id);
-  const entries = readEntries();
-  const index = entries.findIndex((e) => e.id === id);
-  if (index === -1) {
-    return res.status(404).json({ error: "entry not found" });
-  }
   const { errors, value } = validateEntry(req.body ?? {}, { partial: true });
   if (errors.length > 0) {
     return res.status(400).json({ error: errors.join("; ") });
   }
-  entries[index] = { ...entries[index], ...value, id };
-  writeEntries(entries);
-  res.json({ entry: entries[index] });
+  const entry = await updateEntry(id, value);
+  if (!entry) {
+    return res.status(404).json({ error: "entry not found" });
+  }
+  res.json({ entry });
 });
 
 // Adjust doneMinutes by a delta, e.g. { "deltaMinutes": 15 } for the +15m button.
-app.post("/api/entries/:id/adjust", (req, res) => {
+app.post("/api/entries/:id/adjust", async (req, res) => {
   const id = Number(req.params.id);
   const delta = Number(req.body?.deltaMinutes);
   if (!Number.isFinite(delta)) {
     return res.status(400).json({ error: "deltaMinutes must be a number" });
   }
-  const entries = readEntries();
-  const index = entries.findIndex((e) => e.id === id);
-  if (index === -1) {
+  const existing = (await listEntries()).find((e) => e.id === id);
+  if (!existing) {
     return res.status(404).json({ error: "entry not found" });
   }
-  entries[index] = {
-    ...entries[index],
-    doneMinutes: Math.max(0, entries[index].doneMinutes + Math.round(delta)),
-  };
-  writeEntries(entries);
-  res.json({ entry: entries[index] });
+  const entry = await updateEntry(id, {
+    doneMinutes: Math.max(0, existing.doneMinutes + Math.round(delta)),
+  });
+  res.json({ entry });
 });
 
-app.delete("/api/entries/:id", (req, res) => {
+app.delete("/api/entries/:id", async (req, res) => {
   const id = Number(req.params.id);
-  const entries = readEntries();
-  const remaining = entries.filter((e) => e.id !== id);
-  if (remaining.length === entries.length) {
+  const deleted = await deleteEntry(id);
+  if (!deleted) {
     return res.status(404).json({ error: "entry not found" });
   }
-  writeEntries(remaining);
   res.json({ ok: true });
 });
 
@@ -172,7 +251,12 @@ if (fs.existsSync(path.join(distDir, "index.html"))) {
   });
 }
 
+const storageMode = await initStorage();
 app.listen(PORT, () => {
   console.log(`Daily Tracker server listening on http://localhost:${PORT}`);
-  console.log(`Data file: ${dataFile}`);
+  console.log(
+    storageMode === "mongodb"
+      ? "Storage: MongoDB Atlas (synced)"
+      : `Storage: local JSON file (${dataFile})`,
+  );
 });

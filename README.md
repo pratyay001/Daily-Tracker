@@ -152,3 +152,24 @@ npm run lint:fix      # auto-fix lint issues where possible
 VS Code users: the recommended Prettier and ESLint extensions are listed in
 `.vscode/extensions.json`, and format-on-save is enabled in
 `.vscode/settings.json`.
+
+## Sync data with MongoDB Atlas (free)
+
+By default entries live in `data/entries.json` on one machine. To sync the
+same data across your laptop, phone and anywhere else, use a free
+[MongoDB Atlas](https://www.mongodb.com/pricing) M0 cluster (512 MB, free
+forever — far more than this app needs):
+
+1. Create a free Atlas account and an **M0** cluster (pick a region near you,
+   e.g. Mumbai).
+2. Under **Database Access**, create a database user with a strong password.
+3. Under **Network Access**, allow your IP address (or `0.0.0.0/0` if your IP
+   keeps changing — the password still protects the data).
+4. Click **Connect → Drivers** and copy the connection string.
+5. Copy `.env.example` to `.env` and paste your string as `MONGODB_URI`.
+6. Restart: `npm start`. The server log should say
+   `Storage: MongoDB Atlas (synced)`.
+
+Use the same `.env` on every machine and they all share one dataset.
+Never commit `.env` — it contains your database password (it is gitignored).
+Without `MONGODB_URI`, the app falls back to the local JSON file.
